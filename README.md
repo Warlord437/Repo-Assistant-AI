@@ -1,160 +1,198 @@
-# Repo That Talks Back v2
+<div align="center">
 
-<img width="1465" height="831" alt="image" src="https://github.com/user-attachments/assets/31a8aa1b-148c-45bc-81b9-08301d625cd9" />
+![Repo That Talks Back: ask any GitHub repo a question and get answers with file and line citations](assets/banner.svg)
 
+**Point it at a GitHub repo. Ask how something works. Get an answer that cites the exact file and lines, or an honest "not enough evidence".**
 
-LIVE LINK: https://repo-assistant-ai.onrender.com/
+[![Live demo](https://img.shields.io/badge/live%20demo-try%20it-22C55E?style=for-the-badge&labelColor=0F172A)](https://repo-assistant-ai.onrender.com/)
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/tests-pytest-green?style=flat)](https://docs.pytest.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat)](https://opensource.org/licenses/MIT)
+[![ci](https://github.com/Warlord437/Repo-Assistant-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Warlord437/Repo-Assistant-AI/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-web%20UI-009688?logo=fastapi&logoColor=white)](rtalk/server.py)
+[![Groq optional](https://img.shields.io/badge/LLM-Groq%20(optional)-F55036)](https://console.groq.com/keys)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Turn any GitHub repository into an interactive assistant with **file + line citations**, a visual **dependency map**, **query-driven guided investigation**, and **change impact analysis**. Uses **vectorless RAG** (no embeddings) with an optional Groq API for AI synthesis.
+[Live demo](https://repo-assistant-ai.onrender.com/) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](docs/architecture.md) · [Roadmap](#roadmap)
 
-## Why vectorless RAG?
+</div>
 
-We use **lexical search** (TOC + TF-IDF + exact) instead of embeddings. Tradeoffs:
+<img width="1465" height="831" alt="Repo That Talks Back web UI" src="https://github.com/user-attachments/assets/31a8aa1b-148c-45bc-81b9-08301d625cd9" />
 
-| | Vectorless | Vector / Embedding-based |
-|--|------------|--------------------------|
-| **Cost** | No embedding API or model. Index is plain JSONL. | Embedding API calls or local model. Vector DB. |
-| **Offline** | Core retrieval works fully offline. | Typically needs API or GPU for embeddings. |
-| **Simplicity** | No vector DB, no embedding pipeline. Easy to debug. | More moving parts. |
-| **Recall on synonyms** | Weak. "auth" won't match "authentication" unless you add hints. | Strong. Semantic similarity finds related terms. |
+## Why
 
-**When vectorless works well:** Codebases where exact terms, file paths, and symbol names matter. Queries like "How does TF-IDF scoring work?" or "Where is `RetrievalEngine` defined?" — lexical + TOC is effective.
+Opening a new codebase usually means an hour of clicking through folders before you know where anything lives. Chatbots that "read your repo" answer fast, but you can't tell which parts they made up.
 
-**Mitigation for synonyms:** We use `_FILENAME_HINTS` (e.g. "search" → "retrieval search index query") and optional LLM tree search to steer retrieval when lexical match is sparse.
+Repo That Talks Back indexes a repository and answers questions only from what it can point to. Every claim comes with a `file:start-end` citation. When the evidence isn't there, it says so instead of guessing.
 
-## What makes it different
+## Features
 
-- **Citations or refusal.** Every claim includes `file:start-end` citations. If evidence is insufficient, the system refuses instead of hallucinating.
-- **Vectorless RAG.** No embeddings or vector DB. PageIndex-style: TOC + LLM tree search (when AI key) + TF-IDF + exact search. See [architecture.md](architecture.md) and [logic.md](logic.md).
-- **Free and offline.** Core retrieval works fully offline. Add a Groq API key for AI-powered Ask, Guide, Explain, Impact, and Map node context.
-- **Interactive Repo Map.** Visual dependency graph (folder drill-down, top 25 files per folder), treemap, sunburst, risk heatmap. Click a file for **file-specific AI context** (RAG over that file's indexed chunks).
-- **Query-driven Guide.** Enter any topic; retrieval finds evidence and (with API key) AI generates a step-by-step guide.
-- **Impact Analysis.** Single-file mode or top high-impact files by folder. Optional AI summary.
-- **Explain output** is persona-oriented (PM, Engineer, UX, Researcher) with optional AI summaries and **role-specific AI explanations** per persona.
-- **DOS CMD theme** with blinking cursor, CMD-style loading animations, and Groq key helper link.
+| | Feature | What you get |
+| --- | --- | --- |
+| 💬 | **Ask** | Grounded answers with `file:line` citations, or a refusal when evidence is thin |
+| 🗺️ | **Map** | Dependency graph with folder drill-down, file treemap, architecture sunburst and risk heatmap. Click a file for AI context on just that file |
+| 🧭 | **Guide** | Type any topic and get a step-by-step reading path through the code |
+| 💥 | **Impact** | Risk score, dependents, entry points and tests for one file, or the top high-impact files by folder |
+| 📖 | **Explain** | A structured overview of the repo, with views for PMs, engineers, UX and researchers |
+| 🐞 | **Issues** | Open GitHub issues for the repo, grouped by label |
+| 🔌 | **Works offline** | Indexing, search, graph and impact run locally with no API key. A free Groq key adds AI answers |
 
-## Quickstart
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/map-sunburst.png" alt="Architecture sunburst of this repo in the Map tab"></td>
+<td width="50%"><img src="assets/screenshots/impact.png" alt="Top high-impact files in the Impact tab"></td>
+</tr>
+<tr>
+<td align="center"><sub>Map: this repo as an architecture sunburst (size = lines of code)</sub></td>
+<td align="center"><sub>Impact: the riskiest files to change, with dependents and test counts</sub></td>
+</tr>
+</table>
+
+<sub>Screenshots taken from the live demo indexing this repository.</sub>
+
+## Quick start
+
+Needs Python 3.11 or newer.
 
 ```bash
-# Install
+git clone https://github.com/Warlord437/Repo-Assistant-AI.git
+cd Repo-Assistant-AI
 pip install -e ".[dev]"
 
-# Index a repo
-python -m rtalk index --repo . --out .rtalk/index.jsonl
-
-# Build the dependency graph
-python -m rtalk graph --index .rtalk/index.jsonl
-
-# Ask a question (add --ai-key for Groq synthesis)
-python -m rtalk ask --index .rtalk/index.jsonl "How does search work?"
-
-# Explain the repo
-python -m rtalk explain --index .rtalk/index.jsonl
-
-# Run a guided investigation (query-driven, no hardcoded plans)
-python -m rtalk guide --index .rtalk/index.jsonl --query "How does retrieval rank results?"
-
-# Analyze change impact (single file or top high-impact)
-python -m rtalk impact --index .rtalk/index.jsonl --file rtalk/retrieval.py
-python -m rtalk impact --index .rtalk/index.jsonl --top 15 --folder rtalk
-
-# Start the web UI
-python -m rtalk serve
-# Open http://127.0.0.1:8000
+python -m rtalk serve          # web UI at http://127.0.0.1:8000
 ```
 
-## Demo Flow
+In the browser, paste a local path or a GitHub URL, press **Index Repo**, then try the tabs. For AI answers, paste a free key from [console.groq.com/keys](https://console.groq.com/keys) into the Repository panel.
+
+Or run the whole tour from the terminal, no key needed:
 
 ```bash
-# 1. Index
-python -m rtalk index --repo .
-
-# 2. Build graph
-python -m rtalk graph
-
-# 3. Open the web UI
-python -m rtalk serve
-
-# In the browser:
-# - Add your Groq API key in the Repository panel (optional, for AI)
-# - Click "Build Graph" in the header panel
-# - Map: interactive dependency graph, treemap, sunburst, heatmap
-# - Ask: "How does TF-IDF scoring work?" (uses vectorless RAG + optional AI)
-# - Guide: enter a topic, get a step-by-step investigation
-# - Impact: view top high-impact files or analyze a single file
-# - Explain: persona-filtered repo overview with optional AI summaries and role-specific explanations
-# - Map: click a file node to get AI context (file-specific RAG)
+bash scripts/demo.sh           # index, graph, explain, guide and impact on this repo
 ```
 
-## Project structure
+### CLI
 
-```
-repo-that-talks-back/
-  rtalk/
-    __init__.py          # Package init
-    __main__.py          # CLI: index, graph, ask, explain, guide, impact, serve
-    models.py            # Shared data models
-    clone.py             # GitHub URL detection and shallow clone
-    index.py             # File scanner, chunker, AST symbol extractor
-    toc.py               # Table-of-contents tree (PageIndex-style)
-    retrieval.py         # TOC + TF-IDF + exact search (vectorless RAG)
-    explain.py           # Structured repo overview, persona-oriented
-    graph.py             # Internal import graph, call graph, PageRank
-    guide.py             # Query-driven guided investigation (RAG + AI)
-    generation.py        # PageIndex-style: LLM tree search, extract, synthesize
-    impact.py            # Change impact (single file or top high-impact)
-    answer.py            # Citation-grounded answering engine
-    node_context.py      # File-specific RAG for Map node panel
-    groq_client.py       # Groq API client (llama-3.3-70b-versatile)
-    server.py            # FastAPI server (all endpoints)
-  web/
-    index.html           # Web UI (Ask, Explain, Map, Guide, Impact)
-  tests/
-    test_toc.py         # TOC and vectorless RAG tests
-    test_plans.py       # Guide tests
-    ...
-  architecture.md       # High-level architecture
-  logic.md             # Detailed logic documentation
-  README.md
-  pyproject.toml
+```bash
+python -m rtalk index   --repo https://github.com/owner/repo        # or a local path
+python -m rtalk graph   --index .rtalk/index.jsonl
+python -m rtalk ask     --index .rtalk/index.jsonl "How does search work?"
+python -m rtalk explain --index .rtalk/index.jsonl
+python -m rtalk guide   --index .rtalk/index.jsonl --query "How does retrieval rank results?"
+python -m rtalk impact  --index .rtalk/index.jsonl --file rtalk/retrieval.py
+python -m rtalk impact  --index .rtalk/index.jsonl --top 15 --folder rtalk
 ```
 
-## API Endpoints
+Add `--ai-key gsk_...` to `ask`, `guide` or `explain` for Groq synthesis.
 
-| Method | Path          | Description                              |
-|--------|---------------|------------------------------------------|
-| POST   | /index        | Index a repo (local path or GitHub URL)  |
-| POST   | /auto-build   | Index + graph in one call                |
-| POST   | /graph        | Build dependency graph                   |
-| POST   | /search       | Search for evidence snippets             |
-| POST   | /answer       | Get a grounded answer (with graph schema)|
-| POST   | /explain      | Get a structured repo overview           |
-| POST   | /guide        | Run a query-driven guided investigation  |
-| POST   | /impact       | Analyze impact (single file or top N)   |
-| POST   | /node-context | File-specific AI context for Map panel   |
+<details>
+<summary>Example: <code>ask</code> with no API key, run on this repo</summary>
 
-## Dependencies
+```text
+$ python -m rtalk ask --index .rtalk/index.jsonl "How does TF-IDF scoring work?"
+Query: How does TF-IDF scoring work?
 
-- **Core:** fastapi, uvicorn, pydantic
-- **AI (optional):** groq — add API key for Ask, Guide, Explain, Impact synthesis
+Summary: Found 5 relevant snippet(s) across 4 files matching tf, idf, scoring, work.
+
+Evidence:
+  [3] rtalk/retrieval.py:1-80 (score=0.733, toc)
+      """Retrieval engine with lexical (TF-IDF) and exact search over the index.
+  ...
+```
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Repo path or GitHub URL] --> B[Index<br/>files, chunks, AST symbols]
+    B --> C[Table of contents tree]
+    B --> D[Import graph<br/>and PageRank]
+    Q[Your question] --> R{Retrieve}
+    C --> R
+    B --> R
+    R -->|TOC + TF-IDF + exact match| E[Evidence with file:line]
+    E --> F{Groq key?}
+    F -->|yes| G[LLM answer citing the evidence]
+    F -->|no| H[Evidence-only answer]
+    D --> M[Map, Impact, Guide]
+```
+
+### Why vectorless RAG
+
+Retrieval is lexical (a table-of-contents tree, TF-IDF and exact search) instead of embeddings.
+
+| | Vectorless (this project) | Embedding based |
+| --- | --- | --- |
+| **Cost** | No embedding model or API. The index is plain JSONL | Embedding calls or a local model, plus a vector DB |
+| **Offline** | Core retrieval works fully offline | Usually needs an API or GPU |
+| **Debugging** | Easy to see why a chunk matched | Similarity scores are hard to explain |
+| **Synonyms** | Weaker: "auth" won't match "authentication" on its own | Strong |
+
+It works well on code, where exact names, paths and symbols matter. For synonyms it uses filename hints (`_FILENAME_HINTS` in `rtalk/retrieval.py`) and, with a key, an LLM tree search over the table of contents. Details: [docs/architecture.md](docs/architecture.md) and [docs/logic.md](docs/logic.md).
+
+### What gets indexed
+
+`.py`, `.md`, `.txt`, `.yml`, `.yaml`, `.toml` and `.json` files. Python files also get AST symbol extraction, so it works best on Python repos today.
+
+## API
+
+The web UI talks to a FastAPI server you can call directly.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/index` | Index a repo (local path or GitHub URL) |
+| POST | `/auto-build` | Index and build the graph in one call |
+| POST | `/graph` | Build the dependency graph |
+| POST | `/search` | Search for evidence snippets |
+| POST | `/answer` | Grounded answer with citations |
+| POST | `/explain` | Structured repo overview |
+| POST | `/guide` | Query-driven guided investigation |
+| POST | `/impact` | Impact for one file or the top N |
+| POST | `/node-context` | AI context for one file in the Map |
+| POST | `/issues` | Open GitHub issues grouped by label |
+
+## Project layout
+
+```
+rtalk/
+  __main__.py      CLI: index, graph, ask, explain, guide, impact, serve
+  clone.py         GitHub URL detection and shallow clone
+  index.py         File scanner, chunker, AST symbol extractor
+  toc.py           Table-of-contents tree (PageIndex style)
+  retrieval.py     TOC + TF-IDF + exact search
+  answer.py        Citation-grounded answers
+  generation.py    LLM tree search, extract, synthesize
+  graph.py         Import graph, call graph, PageRank
+  guide.py         Guided investigation
+  impact.py        Change impact
+  explain.py       Repo overview by persona
+  issues.py        GitHub issues fetcher
+  groq_client.py   Groq client (llama-3.3-70b-versatile, falls back to llama-3.1-8b-instant)
+  server.py        FastAPI server
+web/index.html     The web UI
+tests/             pytest suite
+docs/              Architecture, logic and development notes
+```
+
+## Deploy your own
+
+The repo ships with a `render.yaml` and a `Procfile`, so it deploys to Render's free tier as is. Or run `uvicorn rtalk.server:app --host 0.0.0.0 --port $PORT` on any host.
 
 ## Running tests
 
 ```bash
-pytest -v
+pytest -q
 ```
 
 ## Roadmap
 
-- [ ] tree-sitter for multi-language support (JS, TS, Go, Rust)
-- [ ] Local LLM integration via the LLMAdapter interface
-- [ ] GitHub Action for PR-triggered analysis
+- [ ] tree-sitter parsing for JavaScript, TypeScript, Go and Rust
+- [ ] Local LLM support through the LLM adapter interface
+- [ ] GitHub Action that runs impact analysis on pull requests
 - [ ] Live file watching and incremental re-indexing
+
+Ideas and pull requests are welcome. Open an issue to start a discussion.
 
 ## License
 
-MIT
+[MIT](LICENSE)

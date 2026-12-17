@@ -22,8 +22,8 @@ echo "[3/5] Generating repo overview..."
 python -m rtalk explain --index "$INDEX_PATH"
 echo ""
 
-echo "[4/5] Running guided investigation: explain_search_pipeline..."
-python -m rtalk guide --index "$INDEX_PATH" --plan explain_search_pipeline
+echo "[4/5] Running guided investigation: how does retrieval rank results?..."
+python -m rtalk guide --index "$INDEX_PATH" --query "How does retrieval rank results?"
 echo ""
 
 echo "[5/5] Impact analysis on rtalk/retrieval.py..."
