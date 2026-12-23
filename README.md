@@ -4,19 +4,17 @@
 
 **Point it at a GitHub repo. Ask how something works. Get an answer that cites the exact file and lines, or an honest "not enough evidence".**
 
-[![Live demo](https://img.shields.io/badge/live%20demo-try%20it-22C55E?style=for-the-badge&labelColor=0F172A)](https://repo-assistant-ai.onrender.com/)
-
 [![ci](https://github.com/Warlord437/Repo-Assistant-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Warlord437/Repo-Assistant-AI/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-web%20UI-009688?logo=fastapi&logoColor=white)](rtalk/server.py)
 [![Groq optional](https://img.shields.io/badge/LLM-Groq%20(optional)-F55036)](https://console.groq.com/keys)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Live demo](https://repo-assistant-ai.onrender.com/) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](docs/architecture.md) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](docs/architecture.md) · [Roadmap](#roadmap)
 
 </div>
 
-<img width="1465" height="831" alt="Repo That Talks Back web UI" src="https://github.com/user-attachments/assets/31a8aa1b-148c-45bc-81b9-08301d625cd9" />
+![Repo That Talks Back web UI with a repository indexed and mapped](assets/screenshots/app.jpg)
 
 ## Why
 
@@ -47,7 +45,7 @@ Repo That Talks Back indexes a repository and answers questions only from what i
 </tr>
 </table>
 
-<sub>Screenshots taken from the live demo indexing this repository.</sub>
+<sub>Screenshots of the app indexing this repository.</sub>
 
 ## Quick start
 
@@ -196,3 +194,7 @@ Ideas and pull requests are welcome. Open an issue to start a discussion.
 ## License
 
 [MIT](LICENSE)
+
+---
+
+Maintained by **Tathagata Saha**, independent AI researcher. [Website](https://personal-website-omega-nine-33.vercel.app) · [GitHub](https://github.com/Warlord437)
